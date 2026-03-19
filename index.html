@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Courses">
+<meta name="theme-color" content="#2d6a4f">
+<meta name="description" content="Liste de courses intelligente hors ligne">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%232d6a4f' width='192' height='192'/><text x='50%' y='50%' font-size='100' dominant-baseline='middle' text-anchor='middle' fill='white'>🛒</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%232d6a4f' width='180' height='180'/><text x='50%' y='50%' font-size='90' dominant-baseline='middle' text-anchor='middle' fill='white'>🛒</text></svg>">
+<title>Liste de Courses</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --card: #ffffff;
+    --ink: #1a1a18;
+    --muted: #7a7a72;
+    --accent: #2d6a4f;
+    --accent-light: #e8f5ee;
+    --border: #e0ddd5;
+    --tag: #52b788;
+    --red: #e63946;
+    --red-light: #fdecea;
+    --orange: #f4a261;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+
+  header {
+    max-width: 860px;
+    margin: 0 auto 32px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 16px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  header h1 span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 100px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-green  { background: var(--accent); color: #fff; }
+  .btn-green:hover { background: #1e4d38; }
+  .btn-orange { background: var(--orange); color: #fff; }
+  .btn-orange:hover { background: #d4874a; }
+  .btn-ghost  { background: var(--border); color: var(--ink); }
+  .btn-ghost:hover { background: #ccc; }
+
+  #progress-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  #edit-banner {
+    display: none;
+    max-width: 860px;
+    margin: 0 auto 20px;
+    background: #fffbe6;
+    border: 1.5px solid var(--orange);
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 0.82rem;
+    color: #7a5c20;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .grid {
+    max-width: 860px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 18px;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    overflow: hidden;
+    animation: fadeUp 0.35s ease both;
+    transition: border-color 0.2s;
+  }
+  body.edit-mode .card { border-color: var(--orange); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px 11px;
+    background: var(--accent-light);
+    border-bottom: 1.5px solid var(--border);
+    transition: background 0.2s;
+  }
+  body.edit-mode .card-header { background: #fff7ed; }
+
+  .card-icon { font-size: 1.2rem; line-height: 1; }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    flex: 1;
+    transition: color 0.2s;
+  }
+  body.edit-mode .card-title { color: #b85c00; }
+
+  .card-del-btn {
+    display: none;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    border: none; cursor: pointer;
+    background: var(--red-light); color: var(--red);
+    font-size: 0.85rem;
+    align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  body.edit-mode .card-del-btn { display: flex; }
+  .card-del-btn:hover { background: var(--red); color: #fff; }
+
+  .count-badge {
+    background: var(--border);
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 500;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-family: 'Syne', sans-serif;
+    white-space: nowrap;
+  }
+
+  .card-body { padding: 12px 16px 14px; }
+
+  .subsection-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 10px 0 5px;
+    padding-bottom: 4px;
+    border-bottom: 1px dashed var(--border);
+  }
+  .subsection-title:first-child { margin-top: 0; }
+
+  ul { list-style: none; }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    font-size: 0.86rem;
+    font-weight: 300;
+    color: var(--ink);
+    border-bottom: 1px solid #f0ede6;
+    user-select: none;
+    transition: opacity 0.15s;
+  }
+  li:last-child { border-bottom: none; }
+  li.checked { opacity: 0.35; text-decoration: line-through; color: var(--muted); }
+
+  .check-box {
+    width: 17px; height: 17px;
+    border-radius: 4px;
+    border: 1.5px solid #c8c4bc;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  li.checked .check-box { background: var(--tag); border-color: var(--tag); }
+  li.checked .check-box::after { content: 'v'; color: white; font-size: 0.55rem; font-weight: 900; }
+
+  body.edit-mode .check-box { pointer-events: none; opacity: 0.35; }
+
+  .item-label { flex: 1; }
+
+  .item-edit-btns {
+    display: none;
+    gap: 4px;
+  }
+  body.edit-mode .item-edit-btns { display: flex; }
+
+  .btn-sm {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .btn-sm.edit-btn { background: #e8f4ff; color: #2a7ab8; }
+  .btn-sm.edit-btn:hover { background: #2a7ab8; color: #fff; }
+  .btn-sm.del-btn  { background: var(--red-light); color: var(--red); }
+  .btn-sm.del-btn:hover  { background: var(--red); color: #fff; }
+
+  .add-item-row {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  body.edit-mode .add-item-row { display: flex; }
+
+  .add-item-input {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.83rem;
+    background: #fafaf7;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .add-item-input:focus { border-color: var(--accent); }
+
+  .btn-add-item {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: none; cursor: pointer;
+    background: var(--accent); color: white;
+    font-size: 1.2rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  .btn-add-item:hover { background: #1e4d38; }
+
+  #add-category-btn {
+    display: none;
+    max-width: 860px;
+    margin: 20px auto 0;
+    width: 100%;
+    padding: 14px;
+    border-radius: 16px;
+    border: 2px dashed var(--orange);
+    background: transparent;
+    color: #b85c00;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  #add-category-btn:hover { background: #fff7ed; }
+  body.edit-mode #add-category-btn { display: block; }
+
+  .note {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #fdf9f0;
+    border-left: 3px solid var(--orange);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.75rem;
+    color: #7a6a50;
+    line-height: 1.6;
+  }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    animation: fadeUp 0.2s ease both;
+  }
+  .modal h2 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
+  .modal input {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
+  @media print {
+    body { background: white; padding: 10px; }
+    .btn, #edit-banner, .add-item-row, #add-category-btn, .item-edit-btns, .card-del-btn { display: none !important; }
+    .card { break-inside: avoid; border: 1px solid #ccc; }
+    li.checked { display: none; }
+    .card-header { background: #eee !important; }
+    @page { margin: 1cm; }
+  }
+
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Liste de <span>Courses</span></h1>
+  <div class="header-right">
+    <span id="progress-label">— / —</span>
+    <button class="btn btn-orange" id="toggle-edit-btn" onclick="toggleEdit()">✏️ Modifier</button>
+    <button class="btn btn-ghost" onclick="window.print()">🖨️</button>
+  </div>
+</header>
+
+<div id="edit-banner">
+  ✏️ <strong>Mode édition</strong> — Ajoute, renomme ou supprime des articles. Sauvegarde automatique.
+</div>
+
+<div class="grid" id="grid"></div>
+<button id="add-category-btn" onclick="openCatModal()">＋ Ajouter un rayon</button>
+
+<!-- Modal nouvelle catégorie -->
+<div class="modal-overlay" id="modal-cat">
+  <div class="modal">
+    <h2>Nouveau rayon</h2>
+    <input type="text" id="new-cat-icon" placeholder="Icône emoji (ex: 🛒)" maxlength="4">
+    <input type="text" id="new-cat-name" placeholder="Nom du rayon" onkeydown="if(event.key==='Enter')confirmCat()">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-green" onclick="confirmCat()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DEFAULT DATA ──────────────────────────────────────────────────────────────
+const DEFAULT = [
+  { id:'fl',  icon:'🥦', title:'Fruits & Légumes',         sections:[{name:'Fruits',items:['Pommes','Mandarines','Citrons','Bananes','Oranges','Raisins','Mangue','Kiwi','Fraises','Avocat']},{name:'Légumes',items:['Betterave','Poivrons','Carottes','Courgettes','Salade','Tomates cerises','Tomates','Oignons','Cornichons','Haricots verts','Patates douces','Pommes de terre']}] },
+  { id:'bp',  icon:'🥖', title:'Boulangerie & Petit-Déj',  sections:[{name:'Pains & Viennoiseries',items:['Wraps','Pâte feuilletée','Pain hot dog','Pain kebab','Pain burger','Madeleines','Brioches','Muffins','Donuts (boîte)','Pains au chocolat / Raisins (boîte)']},{name:'Céréales',items:['Corn Flakes']}] },
+  { id:'vc',  icon:'🥩', title:'Viandes & Charcuterie',    sections:[{name:'Viandes (Paul & Louise)',items:["Aiguillettes de poulet (barquette)","Filet de poulet (barquette)","Côtelettes d'agneau (barquette)","Viande kebab (sac)","Viande hachée (barquette)","Boulettes de viande (sac)","Émincé rumsteak","Viande hachée","Steaks","Nuggets","Cordons bleus","Terrines de canard","Poêlée savoyarde","Corned Beef"]},{name:'Charcuterie',items:["Jambon (blanc de poulet)","Lardons (barquette)","Saucisses","Merguez","Bacon","Pepperoni"]}] },
+  { id:'pf',  icon:'🐟', title:'Poissons & Fruits de mer', sections:[{name:null,items:['Sardines','Thon','Poissons surgelés','Crevettes','Moules','Filet de cabillaud','Saumon']}] },
+  { id:'oe',  icon:'🥚', title:'Œufs',                     sections:[{name:null,items:['Œufs']}], note:'🟢 Code 0 — Plein air bio\n🟡 Code 1 — Plein air\n🟠 Code 2 — Au sol\n🔴 Code 3 — En cage' },
+  { id:'pl',  icon:'🧀', title:'Produits Laitiers',        sections:[{name:'Fromages',items:["Fromage blanc","Crème fraîche","Crème liquide","Mascarpone","Ricotta","Parmesan","Emmental râpé","Tranches d'Emmental (sandwich)","Camembert","Philadelphia","Cheddar (burger)"]},{name:'Autres',items:["Yaourts (Hipro, Skyr, Siggi's)","Actimel","Lait concentré","Lait en poudre","Beurre (salé)","Glaces"]}] },
+  { id:'sg',  icon:'❄️', title:'Surgelés',                 sections:[{name:null,items:['Frites','Pizzas','Patates douces (surgelées)']}] },
+  { id:'es',  icon:'🫙', title:'Épicerie Salée',           sections:[{name:'Féculents & Farines',items:['Riz (Thai)','Pâtes','Purée','Farine','Levure chimique','Chapelure / Panko']},{name:'Sauces',items:["Sauce algérienne","Sauce mexicaine","Sauce pesto rouge","Sauce pesto vert","Sauce poivre","Sauce BBQ","Sauce tartare","Sauce bolognaise","Sauce aigre-douce","Ketchup","Sauce chinoise","Sauce Charal","Huile d'olive"]},{name:'Épices & Assaisonnements',items:["Mélange espagnol","Curry","Ail","Poivre gris","Poivre noir","Persil","Coriandre","Ciboulette","Paprika","Cumin","Herbes de Provence","Nokoss","Secret d'arôme","Épicé kebab","Épicé viande","Mélange pour volaille","Bouillon de volaille","Bouillon bœuf","Bouillon de légumes"]},{name:'Sucres & Arômes',items:['Sucre','Sucre vanillé','Arôme vanille']},{name:'Conserves / Divers',items:['Cornichons (bocal)','Bœuf séché']}] },
+  { id:'esu', icon:'🍫', title:'Épicerie Sucrée',          sections:[{name:'Pâtes à tartiner',items:['Nutella','Confiture de fraises','Miel','Caramel au beurre salé (topping)']},{name:'Chocolat & Biscuits',items:['Chocolat','Snickers','Granola','Petits Écoliers','Milka Cookies','Kinder Bueno','Nutella Biscuit']},{name:'Bonbons',items:['Dragibus','Lutti Donuts','Chewing-gum Malabar']}] },
+  { id:'sa',  icon:'🍿', title:'Snacks & Apéritifs',       sections:[{name:null,items:['Chips','Arachides','Viande séchée']}] },
+  { id:'bo',  icon:'🥤', title:'Boissons',                 sections:[{name:'Jus & Fraîches',items:["Jus de gingembre","Jus de pomme","Jus d'orange","Jus d'ananas","Caprisun"]},{name:'Boissons chaudes',items:['Café latté Starbucks','Vanille liquide','Thés (mangue, fruit de la passion, fraise)']},{name:'Énergisantes',items:['Pack Red Bull','Shot gingembre']},{name:'Sodas & Eau',items:['Coca Vanille','Eau']}] },
+  { id:'he',  icon:'🧴', title:'Hygiène & Entretien',      sections:[{name:null,items:['Pâte dentifrice','Shampoing','Gel douche','Lessive']}] }
+];
+
+// ─── STATE ─────────────────────────────────────────────────────────────────────
+let data = [];
+let checked = {};
+let editMode = false;
+
+function load() {
+  try {
+    const d = localStorage.getItem('courses_v2');
+    data = d ? JSON.parse(d) : JSON.parse(JSON.stringify(DEFAULT));
+    const c = localStorage.getItem('courses_checked_v2');
+    checked = c ? JSON.parse(c) : {};
+  } catch(e) {
+    data = JSON.parse(JSON.stringify(DEFAULT));
+    checked = {};
+  }
+}
+function saveData()    { localStorage.setItem('courses_v2', JSON.stringify(data)); }
+function saveChecked() { localStorage.setItem('courses_checked_v2', JSON.stringify(checked)); }
+
+// ─── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  data.forEach((cat, ci) => {
+    const total = cat.sections.reduce((s, sec) => s + sec.items.length, 0);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = (ci * 0.035) + 's';
+
+    // Header
+    const hdr = document.createElement('div');
+    hdr.className = 'card-header';
+    hdr.innerHTML = `
+      <span class="card-icon">${cat.icon}</span>
+      <span class="card-title">${esc(cat.title)}</span>
+      <button class="card-del-btn" title="Supprimer ce rayon" data-ci="${ci}">🗑️</button>
+      <span class="count-badge" id="badge-${ci}">${total}</span>
+    `;
+    hdr.querySelector('.card-del-btn').addEventListener('click', () => deleteCategory(ci));
+    card.appendChild(hdr);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    cat.sections.forEach((sec, si) => {
+      if (sec.name) {
+        const st = document.createElement('div');
+        st.className = 'subsection-title';
+        st.textContent = sec.name;
+        body.appendChild(st);
+      }
+
+      const ul = document.createElement('ul');
+      sec.items.forEach((item, ii) => {
+        const key = `${cat.id}-${si}-${ii}`;
+        const li = document.createElement('li');
+        li.className = checked[key] ? 'checked' : '';
+
+        const cb  = document.createElement('span');
+        cb.className = 'check-box';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'item-label';
+        lbl.textContent = item;
+
+        const editBtns = document.createElement('div');
+        editBtns.className = 'item-edit-btns';
+        editBtns.innerHTML = `
+          <button class="btn-sm edit-btn" title="Renommer">✏️</button>
+          <button class="btn-sm del-btn"  title="Supprimer">✕</button>
+        `;
+        editBtns.querySelector('.edit-btn').addEventListener('click', () => editItem(ci, si, ii));
+        editBtns.querySelector('.del-btn').addEventListener('click', () => deleteItem(ci, si, ii));
+
+        li.appendChild(cb);
+        li.appendChild(lbl);
+        li.appendChild(editBtns);
+
+        // Toggle check — only when NOT in edit mode
+        function toggle() {
+          if (editMode) return;
+          checked[key] = !checked[key];
+          li.classList.toggle('checked', checked[key]);
+          saveChecked();
+          updateProgress();
+        }
+        cb.addEventListener('click', toggle);
+        lbl.addEventListener('click', toggle);
+
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+
+      // Add-item row
+      const addRow = document.createElement('div');
+      addRow.className = 'add-item-row';
+      const inp = document.createElement('input');
+      inp.className = 'add-item-input';
+      inp.type = 'text';
+      inp.placeholder = 'Ajouter un article…';
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') doAdd(ci, si, inp); });
+      const addBtn = document.createElement('button');
+      addBtn.className = 'btn-add-item';
+      addBtn.textContent = '+';
+      addBtn.addEventListener('click', () => doAdd(ci, si, inp));
+      addRow.appendChild(inp);
+      addRow.appendChild(addBtn);
+      body.appendChild(addRow);
+    });
+
+    if (cat.note) {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.innerHTML = cat.note.replace(/\n/g, '<br>');
+      body.appendChild(note);
+    }
+
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+
+  updateProgress();
+}
+
+function esc(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── PROGRESS ─────────────────────────────────────────────────────────────────
+function updateProgress() {
+  let total = 0, done = 0;
+  data.forEach((cat, ci) => {
+    cat.sections.forEach((sec, si) => {
+      sec.items.forEach((_, ii) => {
+        total++;
+        if (checked[`${cat.id}-${si}-${ii}`]) done++;
+      });
+    });
+  });
+  document.getElementById('progress-label').textContent = `${done} / ${total} cochés`;
+}
+
+// ─── EDIT MODE ────────────────────────────────────────────────────────────────
+function toggleEdit() {
+  editMode = !editMode;
+  document.body.classList.toggle('edit-mode', editMode);
+  const btn = document.getElementById('toggle-edit-btn');
+  btn.textContent = editMode ? '✅ Terminer' : '✏️ Modifier';
+  btn.className   = editMode ? 'btn btn-green' : 'btn btn-orange';
+  document.getElementById('edit-banner').style.display = editMode ? 'flex' : 'none';
+}
+
+// ─── ADD ITEM ─────────────────────────────────────────────────────────────────
+function doAdd(ci, si, input) {
+  const val = input.value.trim();
+  if (!val) return;
+  data[ci].sections[si].items.push(val);
+  input.value = '';
+  saveData();
+  render();
+  if (editMode) document.body.classList.add('edit-mode');
+}
+
+// ─── EDIT ITEM ────────────────────────────────────────────────────────────────
+function editItem(ci, si, ii) {
+  const current = data[ci].sections[si].items[ii];
+  const val = prompt('Renommer :', current);
+  if (!val || !val.trim()) return;
+  data[ci].sections[si].items[ii] = val.trim();
+  saveData();
+  render();
+  if (editMode) document.body.classList.add('edit-mode');
+}
+
+// ─── DELETE ITEM ──────────────────────────────────────────────────────────────
+function deleteItem(ci, si, ii) {
+  if (!confirm('Supprimer "' + data[ci].sections[si].items[ii] + '" ?')) return;
+  data[ci].sections[si].items.splice(ii, 1);
+  saveData();
+  render();
+  if (editMode) document.body.classList.add('edit-mode');
+}
+
+// ─── DELETE CATEGORY ──────────────────────────────────────────────────────────
+function deleteCategory(ci) {
+  if (!confirm('Supprimer le rayon "' + data[ci].title + '" et tous ses articles ?')) return;
+  data.splice(ci, 1);
+  saveData();
+  render();
+  if (editMode) document.body.classList.add('edit-mode');
+}
+
+// ─── ADD CATEGORY ─────────────────────────────────────────────────────────────
+function openCatModal() {
+  document.getElementById('new-cat-icon').value = '';
+  document.getElementById('new-cat-name').value = '';
+  document.getElementById('modal-cat').classList.add('open');
+  setTimeout(() => document.getElementById('new-cat-icon').focus(), 150);
+}
+function confirmCat() {
+  const icon = document.getElementById('new-cat-icon').value.trim() || '🛒';
+  const name = document.getElementById('new-cat-name').value.trim();
+  if (!name) { alert('Donne un nom au rayon.'); return; }
+  data.push({ id: 'cat_' + Date.now(), icon, title: name, sections: [{ name: null, items: [] }] });
+  saveData();
+  closeModal();
+  render();
+  if (editMode) document.body.classList.add('edit-mode');
+}
+function closeModal() {
+  document.getElementById('modal-cat').classList.remove('open');
+}
+
+// ─── RESET (console: resetList()) ────────────────────────────────────────────
+window.resetList = function() {
+  if (!confirm('Réinitialiser toute la liste ? Modifications perdues.')) return;
+  localStorage.removeItem('courses_v2');
+  localStorage.removeItem('courses_checked_v2');
+  load(); render();
+};
+
+// ─── SERVICE WORKER ────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(err => {
+    console.warn('Service Worker non disponible (mode développement) :', err);
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+load();
+render();
+</script>
+</body>
+</html>
